@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import ShipLog from "../components/ShipLog.astro";
 import Window from "../components/Window.astro";
 import ProjectCard from "../components/ProjectCard.astro";
+import Pipeline from "../components/Pipeline.astro";
 import aiCreate from "../assets/img/onebotads-ai-create.webp";
 import { TIMELINE } from "../data/timeline";
 import { SKILLS } from "../data/skills";
@@ -103,6 +104,9 @@ const n = counts();
       </div>
     </div>
   </section>
+
+  <!-- ============ HOW IT SHIPS ============ -->
+  <Pipeline />
 
   <!-- ============ ALSO BUILT ============ -->
   <section class="section">

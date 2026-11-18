@@ -1,0 +1,288 @@
+---
+/**
+ * "From a push to a running server": the deploy-pipeline project, animated by scroll.
+ * Every step comes from /log/deploy-pipeline/. It is the design of the pipeline, not a live deploy:
+ * the log says it is code-complete and smoke-tested locally, not applied to a real droplet yet.
+ */
+const stages = [
+  {
+    cmd: "git push origin main",
+    title: "Push",
+    note: "A push to main starts the GitHub Actions workflow.",
+  },
+  {
+    cmd: "GitHub Actions",
+    title: "Check and build",
+    note: "The workflow typechecks and builds the app.",
+  },
+  {
+    cmd: "ssh + copy",
+    title: "Ship",
+    note: "The build is copied to the VPS over SSH. Secrets stay in Actions secrets, never in the repo.",
+  },
+  {
+    cmd: "docker compose up -d --build",
+    title: "Run",
+    note: "Docker Compose rebuilds and restarts the app container.",
+  },
+  {
+    cmd: "nginx",
+    title: "Serve",
+    note: "nginx reverse-proxies to the container. certbot adds TLS once a domain points at the box.",
+  },
+];
+---
+
+<section class="section" id="pipeline">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">deploy-pipeline: how code gets to a server</p>
+      <h2 class="display">From a push to a running server</h2>
+      <p class="lede">
+        The part that is usually invisible on a portfolio. Scroll to watch one
+        push travel the whole path.
+      </p>
+    </div>
+
+    <div class="pipe" data-pipe>
+      <div class="pipe-line" aria-hidden="true">
+        <span class="pipe-fill"></span>
+        <span class="pipe-packet"></span>
+      </div>
+      <ol class="pipe-stages">
+        {
+          stages.map((s, i) => (
+            <li class="pipe-stage" data-i={i}>
+              <span class="pipe-node" aria-hidden="true" />
+              <code class="pipe-cmd">{s.cmd}</code>
+              <h3>{s.title}</h3>
+              <p>{s.note}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <div class="pipe-box reveal">
+      <p>
+        <strong>The server itself is code too.</strong> An Ansible playbook builds
+        the box once from a bare Ubuntu 24.04 droplet:
+      </p>
+      <ul>
+        <li><span class="tag tag-blue">Docker</span></li>
+        <li><span class="tag tag-green">nginx</span></li>
+        <li>
+          <span class="tag tag-yellow">UFW &middot; 22, 80, 443 only</span>
+        </li>
+      </ul>
+    </div>
+
+    <p class="arch-note reveal">
+      Status, stated plainly: code-complete and smoke-tested locally with{" "}
+      <code>docker compose up</code>, not applied to a real droplet yet. What it
+      does not do (blue-green deploys, automated backups) is listed in the{" "}
+      <a href="/log/deploy-pipeline/">build log</a>.
+    </p>
+  </div>
+</section>
+
+<script>
+  // Scroll drives --p (0 to 1); a stage lights up when the packet reaches it.
+  const root = document.querySelector<HTMLElement>("[data-pipe]");
+  if (root) {
+    const stages = Array.from(
+      root.querySelectorAll<HTMLElement>(".pipe-stage"),
+    );
+    const last = Math.max(stages.length - 1, 1);
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    const apply = (p: number) => {
+      root.style.setProperty("--p", String(p));
+      stages.forEach((el, i) =>
+        el.classList.toggle("on", p >= i / last - 0.001),
+      );
+    };
+
+    if (reduce) {
+      apply(1);
+    } else {
+      apply(0);
+      let queued = false;
+      const update = () => {
+        queued = false;
+        const rect = root.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const p = Math.min(
+          1,
+          Math.max(0, (vh * 0.8 - rect.top) / (rect.height * 0.85)),
+        );
+        apply(p);
+      };
+      const onScroll = () => {
+        if (!queued) {
+          queued = true;
+          requestAnimationFrame(update);
+        }
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll);
+      update();
+    }
+  }
+</script>
+
+<style>
+  .pipe {
+    --p: 0;
+    position: relative;
+    margin-top: var(--space-8);
+  }
+  .pipe-line {
+    position: absolute;
+    top: 7px;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: var(--border);
+  }
+  .pipe-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--p) * 100%);
+    background: var(--ink);
+  }
+  .pipe-packet {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--p) * 100%);
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--ink);
+    box-shadow: 0 0 0 6px var(--pale-yellow);
+    transform: translate(-50%, -50%);
+  }
+  .pipe-stages {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .pipe-stage {
+    position: relative;
+    padding-top: var(--space-8);
+    text-align: center;
+  }
+  .pipe-node {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    transform: translateX(-50%);
+    transition:
+      background 0.3s,
+      border-color 0.3s;
+  }
+  .pipe-stage.on .pipe-node {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .pipe-cmd {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: var(--text-xs);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+    transition:
+      color 0.3s,
+      border-color 0.3s;
+  }
+  .pipe-stage.on .pipe-cmd {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  .pipe-stage h3 {
+    margin-top: var(--space-3);
+    font-size: var(--text-base);
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+  .pipe-stage.on h3 {
+    color: var(--ink);
+  }
+  .pipe-stage p {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .pipe-box {
+    margin-top: var(--space-12);
+    padding: var(--space-6);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .pipe-box ul {
+    list-style: none;
+    padding: 0;
+    margin: var(--space-3) 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Phones: the pipeline runs top to bottom, line on the left. */
+  @media (max-width: 760px) {
+    .pipe-line {
+      top: 8px;
+      bottom: 8px;
+      left: 7px;
+      right: auto;
+      width: 2px;
+      height: auto;
+    }
+    .pipe-fill {
+      inset: 0 0 auto 0;
+      width: 100%;
+      height: calc(var(--p) * 100%);
+    }
+    .pipe-packet {
+      top: calc(var(--p) * 100%);
+      left: 50%;
+    }
+    .pipe-stages {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+    .pipe-stage {
+      padding-top: 0;
+      padding-left: var(--space-12);
+      text-align: left;
+    }
+    .pipe-node {
+      top: 2px;
+      left: 0;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pipe-node,
+    .pipe-cmd,
+    .pipe-stage h3 {
+      transition: none;
+    }
+  }
+</style>
