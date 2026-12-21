@@ -504,11 +504,12 @@ export const PROJECTS: Project[] = [
     tagline:
       "Scheduled webhooks as a service, built on pg-jobq: register a URL and a cron expression, get called on time with retries.",
     group: "backend",
-    status: "private",
+    status: "source",
     date: "2026-10",
     stack: ["Hono", "PostgreSQL", "pg-jobq"],
+    repo: gh("cron-hooks"),
+    log: "/log/cron-hooks-scheduled-webhooks/",
     built: "ai-agents",
-    note: "no public repo yet",
   },
   {
     id: "pg-jobq",
@@ -520,6 +521,7 @@ export const PROJECTS: Project[] = [
     date: "2026-09",
     stack: ["PostgreSQL", "TypeScript"],
     repo: gh("pg-jobq"),
+    log: "/log/pg-jobq-skip-locked-queue/",
     built: "ai-agents",
   },
   {
