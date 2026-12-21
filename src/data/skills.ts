@@ -58,6 +58,7 @@ export const SKILLS: SkillGroup[] = [
     tone: "red",
     items: [
       "PostgreSQL (Sequelize, Drizzle, Neon)",
+      "MySQL",
       "Redis",
       "SQLite",
       "Oracle",
