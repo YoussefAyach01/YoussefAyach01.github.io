@@ -2,10 +2,10 @@
 title: "Extracting a library from my own repetition: strict-env"
 description: "Every backend service this sprint hand-rolled the same env-var validation block. strict-env factors it out — zero dependencies, dual ESM/CJS, and reports every config problem at once instead of one restart at a time."
 date: 2026-09-13
-tags: ["TypeScript", "npm", "developer tools", "ship-sprint"]
+tags: ["TypeScript", "developer tools", "ship-sprint"]
 ---
 
-By the third backend service in this sprint, I noticed the same fifteen lines showing up in every `config.ts`: read `process.env`, apply a default, throw if missing, repeat per variable. `strict-env` is that block, extracted and published as an actual library instead of copy-pasted a fourth time.
+By the third backend service in this sprint, I noticed the same fifteen lines showing up in every `config.ts`: read `process.env`, apply a default, throw if missing, repeat per variable. `strict-env` is that block, extracted into its own library instead of copy-pasted a fourth time.
 
 ## The detail that makes it worth extracting
 
@@ -21,10 +21,14 @@ That's a small change in behavior and a real change in how it feels to use, espe
 
 ## A library answers to someone else's toolchain
 
-Every other project in this sprint is a service — I control both ends, so sloppiness in the module format never bites me. A published package doesn't have that luxury: someone downstream is `require`-ing it from CommonJS or `import`-ing it from ESM, and it has to work for both without them caring which build ran. `tsup` builds both outputs plus `.d.ts` types from one TypeScript source, and `prepublishOnly` runs typecheck, lint, test, and build before anything ships — "it compiled" isn't the bar here, all four passing is.
+Every other project in this sprint is a service — I control both ends, so sloppiness in the module format never bites me. A library doesn't have that luxury: someone downstream is `require`-ing it from CommonJS or `import`-ing it from ESM, and it has to work for both without them caring which build ran. `tsup` builds both outputs plus `.d.ts` types from one TypeScript source, and `prepublishOnly` runs typecheck, lint, test, and build before anything ships — "it compiled" isn't the bar here, all four passing is.
 
 ## The one step left
 
-Zero dependencies, full test suite green, both module builds verified against each other. Not on npm yet — that's an `NPM_TOKEN` secret in the CI workflow away, which needs my own npm account and login, the one manual step standing between `git push --follow-tags` and an actual published version.
+Zero dependencies, full test suite green, both module builds verified against each other. It is not on the npm registry: the name `strict-env` already belongs to another author's package, so it installs straight from GitHub:
+
+```bash
+npm install github:YoussefAyach01/strict-env
+```
 
 _Code: [strict-env](https://github.com/YoussefAyach01/strict-env)._

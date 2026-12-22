@@ -1,5 +1,5 @@
 ---
-title: "Scheduled webhooks that never double-fire: cron-hooks"
+title: "Scheduled webhooks across several instances: cron-hooks"
 description: "cron-hooks calls a customer's URL on a cron schedule with HMAC-signed requests, retries and a delivery log, built on pg-jobq. The scheduler is safe across several instances."
 date: 2026-12-21
 tags: ["Node.js", "PostgreSQL", "Hono", "security"]
@@ -9,11 +9,11 @@ Cron on one server is easy. Run two instances and every job can fire twice, or n
 
 ## One transaction per tick
 
-Every 5 seconds the scheduler locks the due hooks with `FOR UPDATE SKIP LOCKED`, enqueues a `deliver` job for each, and advances `next_run_at`, all in one transaction. Several instances can run side by side, and a crash cannot double-fire or drop a run. After downtime, a missed run fires once.
+Every 5 seconds the scheduler locks the due hooks with `FOR UPDATE SKIP LOCKED`, enqueues a `deliver` job for each, and advances `next_run_at`, all in one transaction. Several instances can run side by side, and a crash cannot queue a run twice or drop it. After downtime, a missed run fires once.
 
 ## Delivery
 
-Delivery runs on [pg-jobq](/log/pg-jobq-skip-locked-queue/): 3 attempts with backoff (30 s, then 60 s), and one `deliveries` row per attempt with status, error, duration and a response snippet. Requests carry `X-CronHooks-Signature: sha256=HMAC_SHA256(secret, "<timestamp>.<body>")`, so a receiver can verify them and reject timestamps older than 5 minutes.
+Delivery runs on [pg-jobq](/log/pg-jobq-skip-locked-queue/): 3 attempts with backoff (30 s, then 60 s), and one `deliveries` row per attempt with status, error, duration and a response snippet. Delivery is at-least-once: if a worker dies after sending but before recording success, the request goes out again, so receivers should be idempotent. Requests carry `X-CronHooks-Signature: sha256=HMAC_SHA256(secret, "<timestamp>.<body>")`, so a receiver can verify them and reject timestamps older than 5 minutes.
 
 ## The part I cared most about: SSRF
 

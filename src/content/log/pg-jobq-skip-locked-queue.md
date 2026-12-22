@@ -9,7 +9,7 @@ Most apps reach for Redis the moment they need background jobs. If you already r
 
 ## Claiming without collisions
 
-Workers claim jobs with `FOR UPDATE SKIP LOCKED`. A worker skips rows another worker is already claiming instead of waiting on them, so many workers can pull from one queue without running the same job twice and without blocking each other.
+Workers claim jobs with `FOR UPDATE SKIP LOCKED`. A worker skips rows another worker is already claiming instead of waiting on them, so many workers can pull from one queue without two of them claiming the same job at once, and without blocking each other.
 
 ## Crashes are expected
 
@@ -21,6 +21,6 @@ Failures retry with exponential backoff and jitter, then land in a `dead` state 
 
 ## What it does not promise
 
-Delivery is at-least-once, so handlers should be idempotent. It polls instead of using `LISTEN/NOTIFY`, so idle latency is up to the poll interval (1 s by default). It suits up to a few thousand jobs per second on one Postgres; past that, use a dedicated broker. It is also the queue under [cron-hooks](/log/cron-hooks-scheduled-webhooks/).
+Delivery is at-least-once, so handlers should be idempotent. It polls instead of using `LISTEN/NOTIFY`, so idle latency is up to the poll interval (1 s by default). For very high throughput, use a dedicated broker. It is also the queue under [cron-hooks](/log/cron-hooks-scheduled-webhooks/).
 
 _Code: [pg-jobq](https://github.com/YoussefAyach01/pg-jobq). Built with AI coding agents; I specified the behaviour and reviewed the code._
